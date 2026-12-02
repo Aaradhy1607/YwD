@@ -67,7 +67,7 @@ export default function GetStartedPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-ywd-cream">
-      <StandaloneHeader />
+      <StandaloneHeader showMarketplaceLink={false} />
       <main className="flex-1">
         <section className="relative isolate min-h-[620px] overflow-hidden border-b border-ywd-border bg-ywd-forest-dark">
           <video
@@ -103,16 +103,10 @@ export default function GetStartedPage() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/auth?tab=signup"
+                  href="/login"
                   className="transition-luxury inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ywd-orange px-6 text-sm font-semibold text-ywd-white shadow-ywd-subtle hover:bg-ywd-orange-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange focus-visible:ring-offset-4 focus-visible:ring-offset-ywd-cream"
                 >
                   Get Started <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/marketplace"
-                  className="transition-luxury inline-flex h-12 items-center justify-center rounded-xl border border-ywd-cream/40 bg-ywd-forest-dark/45 px-6 text-sm font-semibold text-ywd-white shadow-ywd-subtle backdrop-blur-md hover:border-ywd-sage-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange focus-visible:ring-offset-4 focus-visible:ring-offset-ywd-forest"
-                >
-                  Browse Marketplace
                 </Link>
               </div>
             </div>
@@ -248,7 +242,7 @@ export default function GetStartedPage() {
                 </h2>
               </div>
               <Link
-                href="/auth?tab=signup"
+                href="/login"
                 className="transition-luxury inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-ywd-orange px-6 text-sm font-semibold text-ywd-white hover:bg-ywd-orange-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-cream focus-visible:ring-offset-4 focus-visible:ring-offset-ywd-forest"
               >
                 Get Started <ArrowRight className="h-4 w-4" />
@@ -257,7 +251,7 @@ export default function GetStartedPage() {
           </div>
         </section>
       </main>
-      <StandaloneFooter />
+      <StandaloneFooter showMarketplaceLink={false} />
     </div>
   );
 }

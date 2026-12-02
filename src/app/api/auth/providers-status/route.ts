@@ -15,7 +15,6 @@ export async function GET() {
   return NextResponse.json({
     providers: {
       credentials: true,
-      demoLogin: true,
       google: {
         configured: googleConfigured,
         id: "google",

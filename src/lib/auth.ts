@@ -3,7 +3,6 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "./prisma";
 import { store } from "@/services/store";
-import { generateAnonymousAlias, getRandomAvatarColor } from "./privacy";
 import { verifyPassword, checkRateLimit, logAuditEvent } from "./security";
 import { syncGoogleUser } from "./google-auth";
 
@@ -81,12 +80,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (!isValid) {
             return null;
           }
-        } else if (
-          process.env.NODE_ENV !== "production" &&
-          email === "demo@ywd.in" &&
-          password === "demo1234"
-        ) {
-          // Allow fallback only for non-production demo account
         } else {
           return null;
         }
@@ -97,83 +90,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           resource: "auth",
           metadata: { email: user.email },
         });
-
-        return {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        };
-      },
-    }),
-    Credentials({
-      id: "demo-login",
-      name: "Evaluation Demo Account",
-      credentials: {
-        email: { label: "Email", type: "email" },
-      },
-      async authorize(credentials) {
-        const email = ((credentials?.email as string) || "demo@ywd.in").toLowerCase().trim();
-
-        // Security Guard: Prohibit administrative accounts from passwordless login
-        if (email === "admin@ywd.in" || email.includes("admin")) {
-          throw new Error("Administrative accounts cannot use passwordless demo login.");
-        }
-
-        // Security Guard: In production, passwordless demo login is disabled unless explicitly enabled
-        if (process.env.NODE_ENV === "production" && process.env.ENABLE_DEMO_LOGIN !== "true") {
-          throw new Error("Passwordless demo login is disabled in production.");
-        }
-
-        let user: any = null;
-
-        const isPg = await store.checkPostgres();
-        if (isPg) {
-          try {
-            user = await prisma.user.findUnique({
-              where: { email },
-              include: { anonymousProfile: true },
-            });
-          } catch { }
-        }
-
-        if (!user) {
-          user = store.getDB().users.find((u) => u.email === email);
-        }
-
-        // Double check: if user has ADMIN role, reject passwordless login
-        if (user && user.role === "ADMIN") {
-          throw new Error("Administrative accounts cannot use passwordless demo login.");
-        }
-
-        if (!user) {
-          user = {
-            id: `usr_${Date.now()}`,
-            name: "Verified Student",
-            email,
-            role: "USER",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-
-          const anonymousProfile = {
-            id: `prof_${Date.now()}`,
-            userId: user.id,
-            alias: generateAnonymousAlias(),
-            avatarColor: getRandomAvatarColor(),
-            bio: "Active verified renter & circular recommerce participant.",
-            trustScore: 99.0,
-            completedRentals: 0,
-            isVerified: true,
-            campusHub: "Central Logistics Hub • Locker Zone A",
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-
-          store.updateDB((db) => {
-            db.users.push(user);
-            db.anonymousProfiles.push(anonymousProfile);
-          });
-        }
 
         return {
           id: user.id,

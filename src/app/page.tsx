@@ -47,30 +47,13 @@ export default function YwDApp() {
   const [selectedHub, setSelectedHub] = useState<string>("Central Handover Point • Zone 1");
 
   // User & Data states
-  const [userAlias, setUserAlias] = useState("EcoRenter-4912");
+  const [userAlias, setUserAlias] = useState("");
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [myListings, setMyListings] = useState<any[]>([]);
-  const [wishlistIds, setWishlistIds] = useState<string[]>(["prod_macbook_m3"]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([
-    {
-      id: "notif_escrow_1",
-      title: "Security Deposit Protected",
-      message: "Your security deposit of ₹8,000 for MacBook Pro M3 is protected in platform ledger.",
-      type: "ESCROW",
-      isRead: false,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "notif_handover_2",
-      title: "Handover OTP Generated",
-      message: "Your 6-digit pickup verification code is 849201.",
-      type: "BOOKING",
-      isRead: false,
-      createdAt: new Date(Date.now() - 3600000).toISOString(),
-    },
-  ]);
+  const [notifications, setNotifications] = useState<any[]>([]);
 
   // Modals & Drawers
   const [detailProductId, setDetailProductId] = useState<string | null>(null);
