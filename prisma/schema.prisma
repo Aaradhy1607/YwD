@@ -64,6 +64,12 @@ model User {
   image         String?   // Private: personal Google avatar
   phone         String?   // Private: never shared with counterparties
   role          Role      @default(USER)
+  isBlocked     Boolean   @default(false)
+  blockedAt     DateTime?
+  blockReason   String?
+  blockedById   String?
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

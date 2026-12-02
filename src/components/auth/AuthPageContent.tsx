@@ -67,6 +67,8 @@ export function AuthPageContent() {
           "Google did not provide an email address for this account. Please use email.",
         GoogleEmailUnverified:
           "Your Google account email is not verified. Please verify it in Google or use email.",
+        AccountRestricted:
+          "Your account has been restricted. Please contact support for assistance.",
       };
       setOauthError(
         errorMap[errorParam] ||

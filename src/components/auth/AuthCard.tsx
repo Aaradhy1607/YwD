@@ -96,6 +96,8 @@ export function AuthCard({
             "Google did not provide an email address for this account. Please use Email sign-in.",
           GoogleEmailUnverified:
             "Your Google account email is not verified. Please verify it in Google or use Email sign-in.",
+          AccountRestricted:
+            "Your account has been restricted. Please contact support for assistance.",
         };
         setErrorMessage(
           errorMap[errorParam] ||
@@ -160,6 +162,8 @@ export function AuthCard({
             router.push(callbackUrl);
             router.refresh();
           }
+        } else if (res?.code === "account_restricted") {
+          setErrorMessage("Your account has been restricted. Please contact support for assistance.");
         } else {
           setErrorMessage("Invalid email or password. Please verify your credentials.");
         }

@@ -1,10 +1,14 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "./prisma";
 import { store } from "@/services/store";
 import { verifyPassword, checkRateLimit, logAuditEvent } from "./security";
 import { syncGoogleUser } from "./google-auth";
+
+class AccountRestrictedError extends CredentialsSignin {
+  code = "account_restricted";
+}
 
 const googleClientId = process.env.AUTH_GOOGLE_ID?.trim() || "";
 const googleClientSecret = process.env.AUTH_GOOGLE_SECRET?.trim() || "";
@@ -70,8 +74,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           user = store.getDB().users.find((u) => u.email === email);
         }
 
-        if (!user) {
+        if (!user || user.isDeleted) {
           return null;
+        }
+
+        if (user.isBlocked) {
+          await logAuditEvent({
+            userId: user.id,
+            action: "USER_LOGIN_BLOCKED",
+            resource: "auth",
+            metadata: { email: user.email, provider: "credentials" },
+          });
+          throw new AccountRestrictedError();
         }
 
         // Cryptographic password verification
@@ -132,6 +146,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             if (result.errorCode === "EMAIL_UNVERIFIED") {
               return "/login?error=GoogleEmailUnverified";
             }
+            if (result.errorCode === "ACCOUNT_RESTRICTED") {
+              return "/login?error=AccountRestricted";
+            }
             if (result.errorCode === "MISSING_EMAIL") {
               return "/login?error=GoogleEmailMissing";
             }
@@ -177,6 +194,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         if (!dbUser) {
           dbUser = store.getDB().users.find((u) => u.id === userId);
+        }
+
+        if (!dbUser || dbUser.isBlocked || dbUser.isDeleted) {
+          return null as any;
         }
 
         (session.user as any).role = dbUser?.role || "USER";

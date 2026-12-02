@@ -26,6 +26,7 @@ export interface GoogleOAuthAccount {
 export type GoogleSyncErrorCode =
   | "MISSING_EMAIL"
   | "EMAIL_UNVERIFIED"
+  | "ACCOUNT_RESTRICTED"
   | "DATABASE_UNAVAILABLE"
   | "DATABASE_SCHEMA_ERROR"
   | "OAUTH_SYNC_ERROR";
@@ -152,6 +153,19 @@ export async function syncGoogleUser(
 
       if (existingAccount?.user) {
         const dbUser = existingAccount.user;
+        if (dbUser.isBlocked || dbUser.isDeleted) {
+          await logAuditEvent({
+            userId: dbUser.id,
+            action: "USER_LOGIN_BLOCKED",
+            resource: "auth",
+            metadata: { provider: "google" },
+          }).catch(() => {});
+          return {
+            allowed: false,
+            errorCode: "ACCOUNT_RESTRICTED",
+            reason: "Your account has been restricted. Please contact support for assistance.",
+          };
+        }
 
         step = "updateAccount";
         await prisma.account.update({
@@ -258,6 +272,19 @@ export async function syncGoogleUser(
       };
 
       if (dbUser) {
+        if (dbUser.isBlocked || dbUser.isDeleted) {
+          await logAuditEvent({
+            userId: dbUser.id,
+            action: "USER_LOGIN_BLOCKED",
+            resource: "auth",
+            metadata: { provider: "google" },
+          }).catch(() => {});
+          return {
+            allowed: false,
+            errorCode: "ACCOUNT_RESTRICTED",
+            reason: "Your account has been restricted. Please contact support for assistance.",
+          };
+        }
         return await linkAccountToUser(dbUser);
       }
 
@@ -418,6 +445,13 @@ export async function syncGoogleUser(
   }
 
   let devUser = store.getDB().users.find((u) => u.email === email);
+  if (devUser && (devUser.isBlocked || devUser.isDeleted)) {
+    return {
+      allowed: false,
+      errorCode: "ACCOUNT_RESTRICTED",
+      reason: "Your account has been restricted. Please contact support for assistance.",
+    };
+  }
   if (!devUser) {
     const userId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const alias = generateAnonymousAlias();

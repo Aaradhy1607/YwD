@@ -4,6 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { store } from "@/services/store";
 import { logAuditEvent } from "@/lib/security";
 import { assertAdminSession } from "@/lib/adminGuard";
+import {
+  blockUserAccount,
+  unblockUserAccount,
+  deleteUserAccount,
+  isProtectedAdminAccount,
+} from "@/services/admin-user.service";
 
 export async function GET() {
   const gate = await assertAdminSession();
@@ -16,6 +22,7 @@ export async function GET() {
     try {
       const [users, products, bookings, disputes, payments, auditLogs, categories] = await Promise.all([
         prisma.user.findMany({
+          where: { isDeleted: false },
           include: { anonymousProfile: true },
           orderBy: { createdAt: "desc" },
           take: 50,
@@ -76,6 +83,10 @@ export async function GET() {
           name: u.name,
           email: u.email,
           role: u.role,
+          isBlocked: Boolean(u.isBlocked),
+          blockedAt: u.blockedAt ? u.blockedAt.toISOString() : null,
+          blockReason: u.blockReason || null,
+          isProtected: isProtectedAdminAccount(u, gate.user?.id || "").protected,
           alias: u.anonymousProfile?.alias || "N/A",
           trustScore: u.anonymousProfile?.trustScore || 99.0,
           createdAt: u.createdAt.toISOString(),
@@ -159,7 +170,24 @@ export async function GET() {
         .filter((b) => b.escrowStatus === "HELD")
         .reduce((acc, curr) => acc + (curr.depositAmount || 0), 0),
     },
-    users: db.users,
+    users: db.users
+      .filter((u) => !u.isDeleted)
+      .map((u) => {
+        const prof = db.anonymousProfiles.find((ap) => ap.userId === u.id);
+        return {
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          isBlocked: Boolean(u.isBlocked),
+          blockedAt: u.blockedAt || null,
+          blockReason: u.blockReason || null,
+          isProtected: isProtectedAdminAccount(u, gate.user?.id || "").protected,
+          alias: prof?.alias || "N/A",
+          trustScore: prof?.trustScore || 99.0,
+          createdAt: u.createdAt,
+        };
+      }),
     products: db.products,
     bookings: db.rentalBookings,
     disputes: db.disputes,
@@ -177,6 +205,35 @@ export async function POST(req: NextRequest) {
 
   try {
     const { action, targetId, payload } = await req.json();
+    const ipAddress = req.headers.get("x-forwarded-for") || "local";
+
+    if (action === "BLOCK_USER") {
+      const result = await blockUserAccount({
+        targetUserId: targetId,
+        actorUserId: gate.user?.id || "",
+        reason: payload?.reason,
+        ipAddress,
+      });
+      return NextResponse.json(result);
+    }
+
+    if (action === "UNBLOCK_USER") {
+      const result = await unblockUserAccount({
+        targetUserId: targetId,
+        actorUserId: gate.user?.id || "",
+        ipAddress,
+      });
+      return NextResponse.json(result);
+    }
+
+    if (action === "DELETE_USER") {
+      const result = await deleteUserAccount({
+        targetUserId: targetId,
+        actorUserId: gate.user?.id || "",
+        ipAddress,
+      });
+      return NextResponse.json(result);
+    }
 
     const isPg = await store.checkPostgres();
     if (isPg) {

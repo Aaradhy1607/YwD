@@ -37,6 +37,13 @@ export async function loginUser(payload: LoginPayload): Promise<AuthClientResult
       return { ok: true, message: "Sign in successful. Redirecting..." };
     }
 
+    if (res?.code === "account_restricted") {
+      return {
+        ok: false,
+        message: "Your account has been restricted. Please contact support for assistance.",
+      };
+    }
+
     return {
       ok: false,
       message: "Invalid email or password. Please verify your credentials.",

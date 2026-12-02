@@ -36,6 +36,13 @@ export default function AdminDashboardPage() {
   const [upiLoading, setUpiLoading] = useState(false);
   const [damageInputs, setDamageInputs] = useState<Record<string, string>>({});
 
+  // User moderation confirmation modal state
+  const [userActionTarget, setUserActionTarget] = useState<{
+    user: any;
+    mode: "block" | "unblock" | "delete";
+  } | null>(null);
+  const [blockReasonInput, setBlockReasonInput] = useState("");
+
   const fetchAdminData = async () => {
     setLoading(true);
     setAuthError(null);
@@ -159,6 +166,50 @@ export default function AdminDashboardPage() {
     } catch {}
     setActionLoading(false);
     setTimeout(() => setActionMessage(null), 4000);
+  };
+
+  const handleConfirmUserAction = async () => {
+    if (!userActionTarget) return;
+    setActionLoading(true);
+    const { user, mode } = userActionTarget;
+    const action =
+      mode === "block"
+        ? "BLOCK_USER"
+        : mode === "unblock"
+        ? "UNBLOCK_USER"
+        : "DELETE_USER";
+
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          targetId: user.id,
+          payload: mode === "block" ? { reason: blockReasonInput.trim() || undefined } : undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setActionMessage(`Error: ${json.error || "Failed to update account."}`);
+      } else {
+        setActionMessage(
+          mode === "block"
+            ? `Account ${user.email} has been blocked.`
+            : mode === "unblock"
+            ? `Account ${user.email} has been unblocked.`
+            : `Account ${user.email} has been deleted.`
+        );
+        setUserActionTarget(null);
+        setBlockReasonInput("");
+        fetchAdminData();
+      }
+    } catch (e: any) {
+      setActionMessage(`Error: ${e?.message || "Request failed."}`);
+    } finally {
+      setActionLoading(false);
+      setTimeout(() => setActionMessage(null), 5000);
+    }
   };
 
   if (loading) {
@@ -607,7 +658,9 @@ export default function AdminDashboardPage() {
                     <th className="py-3 px-4">Anonymous Alias</th>
                     <th className="py-3 px-4">Email</th>
                     <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Trust Score</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#234C40]">
@@ -622,7 +675,63 @@ export default function AdminDashboardPage() {
                           {u.role}
                         </span>
                       </td>
+                      <td className="py-3 px-4 text-xs">
+                        {u.isBlocked ? (
+                          <div>
+                            <span className="px-2 py-0.5 rounded bg-red-900/40 text-red-300 border border-red-500/30 font-mono">
+                              Blocked
+                            </span>
+                            {u.blockReason && (
+                              <span className="block text-[11px] text-[#789681] mt-1 max-w-[180px] truncate" title={u.blockReason}>
+                                {u.blockReason}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-500/30 font-mono">
+                            Active
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3 px-4 font-mono text-xs text-emerald-400">{u.trustScore}%</td>
+                      <td className="py-3 px-4 text-right">
+                        {u.isProtected ? (
+                          <span className="px-2.5 py-1 rounded text-[11px] font-mono bg-[#142921] text-[#789681] border border-[#234C40]">
+                            Protected
+                          </span>
+                        ) : (
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={() => {
+                                setBlockReasonInput("");
+                                setUserActionTarget({
+                                  user: u,
+                                  mode: u.isBlocked ? "unblock" : "block",
+                                });
+                              }}
+                              className={`px-2.5 py-1 rounded text-xs font-mono transition ${
+                                u.isBlocked
+                                  ? "bg-emerald-700 hover:bg-emerald-600 text-white"
+                                  : "bg-amber-950/80 hover:bg-amber-900 border border-amber-600/50 text-amber-200"
+                              }`}
+                            >
+                              {u.isBlocked ? "Unblock" : "Block"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={() =>
+                                setUserActionTarget({ user: u, mode: "delete" })
+                              }
+                              className="px-2.5 py-1 rounded text-xs font-mono bg-rose-950 hover:bg-rose-900 border border-rose-500/50 text-rose-200 transition"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -818,6 +927,96 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </main>
+
+      {/* Account Management Confirmation Dialog */}
+      {userActionTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-user-action-title"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-[#142921] border border-[#234C40] rounded-2xl max-w-md w-full p-6 space-y-4 text-[#FAF7F2] shadow-2xl">
+            <h3 id="admin-user-action-title" className="font-serif text-lg text-white">
+              {userActionTarget.mode === "block"
+                ? "Block User Account"
+                : userActionTarget.mode === "unblock"
+                ? "Unblock User Account"
+                : "Delete User Account"}
+            </h3>
+
+            <div className="p-3.5 rounded-xl bg-[#0E1F1A] border border-[#234C40] text-xs space-y-1">
+              <div className="text-white font-semibold">{userActionTarget.user.name || "Unnamed User"}</div>
+              <div className="font-mono text-emerald-400">{userActionTarget.user.alias}</div>
+              <div className="font-mono text-[#789681]">{userActionTarget.user.email}</div>
+            </div>
+
+            {userActionTarget.mode === "block" && (
+              <div className="space-y-2">
+                <p className="text-xs text-[#9BB5A3] leading-relaxed">
+                  Blocking this account will immediately reject active sessions and prevent login via both email/password and Google OAuth.
+                </p>
+                <label className="block text-xs font-mono text-[#789681]">
+                  Reason (optional)
+                </label>
+                <input
+                  type="text"
+                  value={blockReasonInput}
+                  onChange={(e) => setBlockReasonInput(e.target.value)}
+                  placeholder="e.g. Policy violation or suspicious activity"
+                  className="w-full p-2.5 rounded-xl bg-[#0E1F1A] border border-[#234C40] text-xs text-white focus:outline-none focus:border-[#C46A42]"
+                />
+              </div>
+            )}
+
+            {userActionTarget.mode === "unblock" && (
+              <p className="text-xs text-[#9BB5A3] leading-relaxed">
+                Unblocking this account will restore login access for this user.
+              </p>
+            )}
+
+            {userActionTarget.mode === "delete" && (
+              <p className="text-xs text-rose-200/90 leading-relaxed">
+                This will permanently remove or anonymize personal data, revoke all active sessions, and remove unused listings. Any completed financial/rental records will be preserved in anonymized form for audit compliance.
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => {
+                  setUserActionTarget(null);
+                  setBlockReasonInput("");
+                }}
+                className="px-4 py-2 rounded-xl bg-[#18352D] hover:bg-[#234C40] border border-[#234C40] text-xs font-medium text-[#FAF7F2]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={handleConfirmUserAction}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold text-white transition ${
+                  userActionTarget.mode === "unblock"
+                    ? "bg-emerald-700 hover:bg-emerald-600"
+                    : userActionTarget.mode === "block"
+                    ? "bg-amber-700 hover:bg-amber-600"
+                    : "bg-rose-700 hover:bg-rose-600"
+                }`}
+              >
+                {actionLoading
+                  ? "Processing..."
+                  : userActionTarget.mode === "block"
+                  ? "Confirm Block"
+                  : userActionTarget.mode === "unblock"
+                  ? "Confirm Unblock"
+                  : "Confirm Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
