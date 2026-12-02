@@ -147,17 +147,18 @@ export function AuthCard({
       try {
         const res = await signIn("credentials", {
           redirect: false,
-          email,
+          email: email.trim(),
           password,
           callbackUrl,
         });
 
-        if (res?.ok) {
+        if (res?.ok && !res?.error) {
           setSuccessMessage("Sign in successful. Redirecting...");
           if (onSuccess) {
             onSuccess({ email });
           } else {
             router.push(callbackUrl);
+            router.refresh();
           }
         } else {
           setErrorMessage("Invalid email or password. Please verify your credentials.");
@@ -202,16 +203,17 @@ export function AuthCard({
         // Auto sign in after registration
         const loginRes = await signIn("credentials", {
           redirect: false,
-          email,
+          email: email.trim(),
           password,
           callbackUrl,
         });
 
-        if (loginRes?.ok) {
+        if (loginRes?.ok && !loginRes?.error) {
           if (onSuccess) {
             onSuccess({ email, name });
           } else {
             router.push(callbackUrl);
+            router.refresh();
           }
         } else {
           setTab("signin");

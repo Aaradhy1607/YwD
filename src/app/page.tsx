@@ -729,9 +729,26 @@ export default function YwDApp() {
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
         onAuthenticated={(user) => {
-          if (user?.id) setCurrentUserId(user.id);
-          if (user?.anonymousProfile?.alias) setUserAlias(user.anonymousProfile.alias);
-          showToast("Signed In Successfully", `Welcome back, ${user.email || user.name || "Student"}`);
+          fetch("/api/auth/me")
+            .then((res) => res.json())
+            .then((me) => {
+              if (me?.authenticated && me?.user) {
+                setCurrentUserId(me.user.id);
+                if (me.user?.anonymousProfile?.alias) {
+                  setUserAlias(me.user.anonymousProfile.alias);
+                }
+                fetch("/api/products?mine=true")
+                  .then((r) => r.json())
+                  .then((mineData) => {
+                    if (mineData?.products && Array.isArray(mineData.products)) {
+                      setMyListings(mineData.products);
+                    }
+                  })
+                  .catch(() => {});
+              }
+            })
+            .catch(() => {});
+          showToast("Signed In Successfully", `Welcome back, ${user?.email || user?.name || "Student"}`);
         }}
       />
 

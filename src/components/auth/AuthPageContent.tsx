@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { FormEvent, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -16,6 +16,7 @@ type ErrorMap = Record<string, string>;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const shouldReduceMotion = useReducedMotion();
   const initialTab: Tab = searchParams.get("tab") === "signup" ? "signup" : "login";
@@ -126,7 +127,6 @@ export function AuthPageContent() {
     if (!loginEmail.trim()) nextErrors.loginEmail = "Email is required.";
     else if (!emailPattern.test(loginEmail)) nextErrors.loginEmail = "Enter a valid email address.";
     if (!loginPassword) nextErrors.loginPassword = "Password is required.";
-    else if (loginPassword.length < 8) nextErrors.loginPassword = "Password must be at least 8 characters.";
     return nextErrors;
   };
 
@@ -148,12 +148,29 @@ export function AuthPageContent() {
     const nextErrors = validateLogin();
     setErrors(nextErrors);
     setStatus("");
+    setOauthError(null);
     if (Object.keys(nextErrors).length > 0) return;
 
     setLoading(true);
-    await loginUser({ email: loginEmail, password: loginPassword, role });
-    setStatus("Login details submitted.");
-    setLoading(false);
+    try {
+      const result = await loginUser({
+        email: loginEmail,
+        password: loginPassword,
+        role,
+        callbackUrl,
+      });
+
+      if (!result.ok) {
+        setOauthError(result.message);
+        return;
+      }
+
+      setStatus(result.message);
+      router.push(callbackUrl);
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleRegisterSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -161,19 +178,32 @@ export function AuthPageContent() {
     const nextErrors = validateRegistration();
     setErrors(nextErrors);
     setStatus("");
+    setOauthError(null);
     if (Object.keys(nextErrors).length > 0) return;
 
     setLoading(true);
-    await registerUser({
-      name: fullName,
-      email: registerEmail,
-      password: registerPassword,
-      confirmPassword,
-      acceptedTerms,
-      role,
-    });
-    setStatus("Account details submitted.");
-    setLoading(false);
+    try {
+      const result = await registerUser({
+        name: fullName,
+        email: registerEmail,
+        password: registerPassword,
+        confirmPassword,
+        acceptedTerms,
+        role,
+        callbackUrl,
+      });
+
+      if (!result.ok) {
+        setOauthError(result.message);
+        return;
+      }
+
+      setStatus(result.message);
+      router.push(callbackUrl);
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputClass = (field: string) =>
