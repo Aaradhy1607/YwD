@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
-export function StandaloneHeader() {
+export function StandaloneHeader({ showMarketplaceLink = true }: { showMarketplaceLink?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-ywd-border bg-ywd-white">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -20,9 +20,11 @@ export function StandaloneHeader() {
         </Link>
 
         <nav className="flex items-center gap-4 sm:gap-7" aria-label="Standalone navigation">
-          <Link href="/marketplace" className="text-[13px] font-medium text-ywd-muted transition-colors hover:text-ywd-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange">
-            Marketplace
-          </Link>
+          {showMarketplaceLink && (
+            <Link href="/marketplace" className="text-[13px] font-medium text-ywd-muted transition-colors hover:text-ywd-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange">
+              Marketplace
+            </Link>
+          )}
           <Link href="/get-started#how-it-works" className="text-[13px] font-medium text-ywd-muted transition-colors hover:text-ywd-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange">
             How It Works
           </Link>
@@ -39,7 +41,7 @@ export function StandaloneHeader() {
   );
 }
 
-export function StandaloneFooter() {
+export function StandaloneFooter({ showMarketplaceLink = true }: { showMarketplaceLink?: boolean }) {
   return (
     <footer className="border-t border-ywd-border-dark bg-ywd-charcoal text-ywd-cream">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -53,9 +55,11 @@ export function StandaloneFooter() {
               <ShieldCheck className="h-3.5 w-3.5 text-ywd-sage" />
               Protected deposits
             </span>
-            <Link href="/marketplace" className="inline-flex items-center gap-1 text-ywd-cream transition-colors hover:text-ywd-orange-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange">
-              Marketplace <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+            {showMarketplaceLink && (
+              <Link href="/marketplace" className="inline-flex items-center gap-1 text-ywd-cream transition-colors hover:text-ywd-orange-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange">
+                Marketplace <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
           </div>
         </div>
       </div>
