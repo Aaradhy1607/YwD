@@ -98,7 +98,7 @@ model AnonymousProfile {
   bio              String?  @default("Eco-conscious university renter & circular commerce participant.")
   trustScore       Float    @default(99.0) // 0-100%
   completedRentals Int      @default(0)
-  isVerified       Boolean  @default(true)
+  isVerified       Boolean  @default(false)
   campusHub        String   @default("North Campus Central Hub • Block B")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt

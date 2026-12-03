@@ -130,6 +130,8 @@ export function HeroSection({
   };
 
   const currentRate = getRateForDuration(currentItem, activeDuration);
+  const currentIsRentable =
+    currentItem?.isRentable !== false && Number(currentItem?.rentalPriceDaily) > 0 && currentRate > 0;
   const currentImage =
     (Array.isArray(currentItem?.images) &&
       (typeof currentItem.images[0] === "string"
@@ -150,19 +152,19 @@ export function HeroSection({
       <div className="absolute inset-0 bg-[radial-gradient(#274D42_1px,transparent_1px)] [background-size:28px_28px] opacity-30 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10 sm:space-y-12">
-        {/* Top Editorial Club Bar */}
+        {/* Top Editorial Marketplace Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10 text-xs">
-          <div className="flex items-center gap-2.5 text-[#D6E0D9]">
-            <span className="font-mono uppercase tracking-[0.18em] text-[11px] font-semibold text-white">
-              Modern Campus Club
+          <div className="flex flex-wrap items-center gap-3 text-[#D6E0D9]">
+            <span className="font-mono uppercase tracking-[0.16em] text-[11px] font-semibold text-white">
+              Your Campus Rental &amp; Recommerce Marketplace.
             </span>
-            <span className="text-white/25">•</span>
             <button
               type="button"
               onClick={onOpenHubModal}
-              className="text-[#D6E0D9] hover:text-[#C46A42] underline underline-offset-4 transition-colors font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18352D] hover:bg-[#C46A42] text-[#F5F0E8] border border-[#789681]/50 hover:border-[#C46A42] shadow-sm transition-all font-semibold text-xs"
             >
-              Campus handover hubs
+              <MapPin className="w-3.5 h-3.5 text-[#C46A42] group-hover:text-white shrink-0" />
+              <span>Campus Handover Hubs</span>
             </button>
           </div>
 
@@ -179,6 +181,70 @@ export function HeroSection({
               <Clock className="w-4 h-4 text-[#789681]" />
               <span>Hourly to semester terms</span>
             </span>
+          </div>
+        </div>
+
+        {/* Clean Dark Omni-Search Instrument (Directly Below Navbar) */}
+        <div className="bg-[#0A1713] p-3 sm:p-3.5 rounded-2xl border border-[#2C3831] shadow-lg">
+          <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[#9BB5A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") onExplore();
+                }}
+                placeholder="Search MacBook Pro, Sony A7 IV, calculators, lab kits..."
+                aria-label="Search marketplace gear"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#142921] border border-[#2C3831] text-xs sm:text-sm text-[#F5F0E8] placeholder-[#789681] focus:outline-none focus:border-[#C46A42] transition-colors"
+              />
+            </div>
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              aria-label="Filter by Category"
+              className="px-3.5 py-2.5 rounded-xl bg-[#142921] border border-[#2C3831] text-xs font-medium text-[#F5F0E8] focus:outline-none focus:border-[#C46A42] cursor-pointer"
+            >
+              <option value="all">All categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex items-center bg-[#142921] p-1 rounded-xl border border-[#2C3831]">
+              {[
+                { id: "all", label: "All" },
+                { id: "rent", label: "Rent" },
+                { id: "buy", label: "Buy" },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setTransactionFilter(m.id as "all" | "rent" | "buy")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    transactionFilter === m.id
+                      ? "bg-[#C46A42] text-white"
+                      : "text-[#D6E0D9] hover:text-white"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onExplore}
+              className="px-5 py-2.5 rounded-xl bg-[#C46A42] hover:bg-[#A8532F] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors shrink-0"
+            >
+              <span>Search</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
@@ -299,116 +365,69 @@ export function HeroSection({
                 </h2>
               </div>
 
-              {/* Duration Switcher */}
-              <div className="grid grid-cols-4 gap-1 bg-[#0A1713] p-1 rounded-xl border border-[#2C3831]">
-                {durationTiers.map((tier) => (
-                  <button
-                    key={tier.id}
-                    type="button"
-                    onClick={() => setActiveDuration(tier.id)}
-                    className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      activeDuration === tier.id
-                        ? "bg-[#C46A42] text-white font-semibold"
-                        : "text-[#D6E0D9] hover:text-white"
-                    }`}
-                  >
-                    {tier.label}
-                  </button>
-                ))}
-              </div>
+              {/* Duration Switcher (only for rentable items) */}
+              {currentIsRentable && (
+                <div className="grid grid-cols-4 gap-1 bg-[#0A1713] p-1 rounded-xl border border-[#2C3831]">
+                  {durationTiers.map((tier) => (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() => setActiveDuration(tier.id)}
+                      className={`py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        activeDuration === tier.id
+                          ? "bg-[#C46A42] text-white font-semibold"
+                          : "text-[#D6E0D9] hover:text-white"
+                      }`}
+                    >
+                      {tier.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Rate & Reserve Row */}
               <div className="flex items-center justify-between gap-3 pt-1">
-                <div>
-                  <div className="flex items-baseline gap-1">
-                    <span className="font-semibold text-2xl text-white font-mono tabular-nums">
-                      {formatINR(currentRate)}
-                    </span>
-                    <span className="text-xs text-[#9BB5A3]">
-                      /{activeDuration}
+                {currentIsRentable ? (
+                  <div>
+                    <div className="flex items-baseline gap-1">
+                      <span className="font-semibold text-2xl text-white font-mono tabular-nums">
+                        {formatINR(currentRate)}
+                      </span>
+                      <span className="text-xs text-[#9BB5A3]">
+                        /{activeDuration}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-[#789681] font-mono block">
+                      Deposit {formatINR(currentItem.deposit)} (Refundable)
                     </span>
                   </div>
-                  <span className="text-[11px] text-[#789681] font-mono block">
-                    Deposit {formatINR(currentItem.deposit)} (Refundable)
-                  </span>
-                </div>
+                ) : (
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#C46A42] block">
+                      Outright Purchase
+                    </span>
+                    <span className="font-semibold text-2xl text-white font-mono tabular-nums">
+                      {formatINR(currentItem?.buyPrice || 0)}
+                    </span>
+                  </div>
+                )}
 
                 <button
                   type="button"
                   onClick={() =>
-                    onOpenProductDetail(currentItem.id, "rent", activeDuration)
+                    onOpenProductDetail(
+                      currentItem.id,
+                      currentIsRentable ? "rent" : "buy",
+                      activeDuration
+                    )
                   }
                   className="px-4 py-2.5 rounded-xl bg-[#C46A42] hover:bg-[#A8532F] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
                 >
-                  <span>Reserve</span>
+                  <span>{currentIsRentable ? "Reserve" : "Buy Now"}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Clean Dark Omni-Search Instrument */}
-        <div className="bg-[#0A1713] p-3 sm:p-3.5 rounded-2xl border border-[#2C3831]">
-          <div className="flex flex-col md:flex-row md:items-center gap-2.5">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#9BB5A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") onExplore();
-                }}
-                placeholder="Search MacBook Pro, Sony A7 IV, calculators, lab kits..."
-                aria-label="Search marketplace gear"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#142921] border border-[#2C3831] text-xs sm:text-sm text-[#F5F0E8] placeholder-[#789681] focus:outline-none focus:border-[#C46A42] transition-colors"
-              />
-            </div>
-
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              aria-label="Filter by Category"
-              className="px-3.5 py-2.5 rounded-xl bg-[#142921] border border-[#2C3831] text-xs font-medium text-[#F5F0E8] focus:outline-none focus:border-[#C46A42] cursor-pointer"
-            >
-              <option value="all">All categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex items-center bg-[#142921] p-1 rounded-xl border border-[#2C3831]">
-              {[
-                { id: "all", label: "All" },
-                { id: "rent", label: "Rent" },
-                { id: "buy", label: "Buy" },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setTransactionFilter(m.id as "all" | "rent" | "buy")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    transactionFilter === m.id
-                      ? "bg-[#C46A42] text-white"
-                      : "text-[#D6E0D9] hover:text-white"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={onExplore}
-              className="px-5 py-2.5 rounded-xl bg-[#C46A42] hover:bg-[#A8532F] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors shrink-0"
-            >
-              <span>Search</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
       </div>

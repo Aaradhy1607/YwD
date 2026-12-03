@@ -20,6 +20,13 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/lib/pricing";
 
+interface VerificationInfo {
+  isVerified: boolean;
+  identityVerified: boolean;
+  phoneVerified: boolean;
+  emailVerified: boolean;
+}
+
 interface UserDashboardProps {
   initialTab?: string;
   bookings: any[];
@@ -27,6 +34,8 @@ interface UserDashboardProps {
   myListings: any[];
   wishlistItems: any[];
   userAlias?: string;
+  userName?: string;
+  verification?: VerificationInfo;
   onOpenReturnModal: (bookingId: string) => void;
   onToggleListingAvailability: (productId: string) => Promise<void> | void;
   onDeleteListing?: (productId: string) => Promise<void> | void;
@@ -63,7 +72,14 @@ export function UserDashboard({
   orders,
   myListings,
   wishlistItems,
-  userAlias = "EcoRenter-4912",
+  userAlias = "Member",
+  userName,
+  verification = {
+    isVerified: false,
+    identityVerified: false,
+    phoneVerified: false,
+    emailVerified: false,
+  },
   onOpenReturnModal,
   onToggleListingAvailability,
   onDeleteListing,
@@ -142,14 +158,26 @@ export function UserDashboard({
     }
   };
 
+  const pendingReservations = useMemo(
+    () => bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status)),
+    [bookings]
+  );
+
+  const mySalesListings = useMemo(
+    () => myListings.filter((item) => item.isAvailable === false && item.isPurchasable),
+    [myListings]
+  );
+
   const tabs = [
-    { id: "overview", label: "Overview", icon: Package },
-    { id: "rentals", label: `Rentals (${bookings.length})`, icon: Clock },
-    { id: "orders", label: `Orders (${orders.length})`, icon: ShoppingBag },
+    { id: "overview", label: "My Activity", icon: Package },
     { id: "listings", label: `My Listings (${myListings.length})`, icon: ListPlus },
+    { id: "rentals", label: `My Rentals (${bookings.length})`, icon: Clock },
+    { id: "orders", label: `My Purchases (${orders.length})`, icon: ShoppingBag },
+    { id: "sales", label: `My Sales (${mySalesListings.length})`, icon: CheckCircle2 },
+    { id: "reservations", label: `My Reservations (${pendingReservations.length})`, icon: Key },
+    { id: "wishlist", label: `Saved Items (${wishlistItems.length})`, icon: Heart },
     { id: "refunds", label: "Deposits & Refunds", icon: RotateCcw },
-    { id: "wishlist", label: `Wishlist (${wishlistItems.length})`, icon: Heart },
-    { id: "privacy", label: "Privacy", icon: Lock },
+    { id: "privacy", label: "Account & Verification", icon: ShieldCheck },
   ];
 
   const activeBookingsCount = useMemo(
@@ -191,17 +219,30 @@ export function UserDashboard({
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2.5">
+          <div className="space-y-1">
+            <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#9BB5A3] block">
+              Dashboard
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="font-editorial text-2xl sm:text-3xl text-white tracking-tight">
-                {userAlias}
+                Welcome, {userName || userAlias}
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#FAF7F2]/10 text-[#D6E0D9] border border-white/15">
-                Verified member
-              </span>
+              {verification.isVerified ? (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#789681]/25 text-[#D6E0D9] border border-[#789681]/40">
+                  Verified member
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("privacy")}
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#C46A42]/20 text-[#F5F0E8] border border-[#C46A42]/40 hover:bg-[#C46A42]/30 transition-colors"
+                >
+                  Verification pending
+                </button>
+              )}
             </div>
             <p className="text-xs text-[#9BB5A3]">
-              Confidential alias active • Personal contact details remain private
+              Public alias: <span className="font-mono text-[#F5F0E8]">{userAlias}</span> • Personal contact details remain private
             </p>
           </div>
         </div>
@@ -940,8 +981,10 @@ export function UserDashboard({
                       {item.product?.title}
                     </h3>
                     <span className="text-xs font-mono font-medium text-[#C46A42] tabular-nums mt-0.5 block">
-                      {item.product?.rentalPriceDaily
+                      {item.product?.isRentable !== false && Number(item.product?.rentalPriceDaily) > 0
                         ? `${formatINR(item.product.rentalPriceDaily)}/day`
+                        : item.product?.isPurchasable && Number(item.product?.buyPrice) > 0
+                        ? `Buy ${formatINR(item.product.buyPrice)}`
                         : ""}
                     </span>
                   </div>
@@ -952,17 +995,147 @@ export function UserDashboard({
         </div>
       )}
 
-      {/* 7. PRIVACY */}
+      {/* MY SALES */}
+      {activeTab === "sales" && (
+        <div className="space-y-4">
+          {mySalesListings.length === 0 ? (
+            <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5DEC9] p-12 text-center max-w-md mx-auto">
+              <CheckCircle2 className="w-9 h-9 text-[#789681] mx-auto mb-3" />
+              <h2 className="font-semibold text-base text-[#18352D]">
+                No completed sales yet
+              </h2>
+              <p className="text-xs text-[#63736A] mt-1.5 leading-relaxed">
+                Items you list for outright sale will appear here once purchased by a campus buyer.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenListProduct}
+                className="mt-5 px-5 py-2.5 rounded-xl bg-[#18352D] text-white text-xs font-semibold hover:bg-[#234C40] transition-colors inline-flex items-center gap-1.5"
+              >
+                <span>+ List an Item</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {mySalesListings.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-[#FFFFFF] rounded-2xl border border-[#E5DEC9] p-5 flex items-center justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#789681]">
+                      Sold
+                    </span>
+                    <h3 className="font-semibold text-sm text-[#18352D] truncate">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#63736A] mt-0.5">
+                      {item.campusHub || "Campus Handover Point"}
+                    </p>
+                  </div>
+                  <span className="font-mono font-semibold text-sm text-[#18352D] shrink-0">
+                    {formatINR(item.buyPrice || 0)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MY RESERVATIONS */}
+      {activeTab === "reservations" && (
+        <div className="space-y-4">
+          {pendingReservations.length === 0 ? (
+            <div className="bg-[#FFFFFF] rounded-2xl border border-[#E5DEC9] p-12 text-center max-w-md mx-auto">
+              <Key className="w-9 h-9 text-[#C46A42] mx-auto mb-3" />
+              <h2 className="font-semibold text-base text-[#18352D]">
+                No upcoming reservations
+              </h2>
+              <p className="text-xs text-[#63736A] mt-1.5 leading-relaxed">
+                Pending and confirmed reservations awaiting pickup handover will show up here.
+              </p>
+              {onExplore && (
+                <button
+                  type="button"
+                  onClick={onExplore}
+                  className="mt-5 px-5 py-2.5 rounded-xl bg-[#18352D] text-white text-xs font-semibold hover:bg-[#234C40] transition-colors inline-flex items-center gap-1.5"
+                >
+                  <span>Browse Marketplace</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {pendingReservations.map((resv) => (
+                <div
+                  key={resv.id}
+                  className="bg-[#FFFFFF] rounded-2xl border border-[#E5DEC9] p-5 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-[#63736A]">{resv.bookingNumber}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FAF7F2] border border-[#E5DEC9] text-[#18352D]">
+                      {resv.status}
+                    </span>
+                  </div>
+                  <h3 className="font-semibold text-sm text-[#18352D]">
+                    {resv.product?.title || resv.productTitle || "Reserved Equipment"}
+                  </h3>
+                  <p className="text-xs text-[#63736A]">
+                    Total: <span className="font-mono font-semibold text-[#18352D]">{formatINR(resv.totalAmount || 0)}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ACCOUNT & VERIFICATION STATUS */}
       {activeTab === "privacy" && (
         <div className="bg-[#FFFFFF] p-6 sm:p-7 rounded-2xl border border-[#E5DEC9] space-y-6 max-w-2xl">
           <div>
             <h2 className="font-semibold text-lg text-[#18352D] flex items-center gap-2">
-              <Lock className="w-5 h-5 text-[#C46A42]" />
-              <span>Identity Privacy Architecture</span>
+              <ShieldCheck className="w-5 h-5 text-[#C46A42]" />
+              <span>Account &amp; Verification Status</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#63736A] mt-1.5 leading-relaxed">
-              YwD protects counterparty privacy. Other users see only your assigned alias, never your real name, personal email, or phone number.
+              Verification is granted only after completing required identity and contact checks. Other users see only your assigned alias, never your real name, personal email, or phone number.
             </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] space-y-1">
+              <span className="text-[11px] text-[#63736A] block">Account Status</span>
+              <span
+                className={`text-xs font-semibold block ${
+                  verification.isVerified ? "text-[#18352D]" : "text-[#C46A42]"
+                }`}
+              >
+                {verification.isVerified ? "Verified Member" : "Unverified"}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] space-y-1">
+              <span className="text-[11px] text-[#63736A] block">Email Verification</span>
+              <span
+                className={`text-xs font-semibold block ${
+                  verification.emailVerified ? "text-[#18352D]" : "text-[#63736A]"
+                }`}
+              >
+                {verification.emailVerified ? "Verified" : "Not verified"}
+              </span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] space-y-1">
+              <span className="text-[11px] text-[#63736A] block">Phone Verification</span>
+              <span
+                className={`text-xs font-semibold block ${
+                  verification.phoneVerified ? "text-[#18352D]" : "text-[#63736A]"
+                }`}
+              >
+                {verification.phoneVerified ? "Verified" : "Not verified"}
+              </span>
+            </div>
           </div>
 
           <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#E5DEC9] space-y-2.5">

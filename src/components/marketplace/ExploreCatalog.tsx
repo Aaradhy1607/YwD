@@ -110,11 +110,14 @@ export function ExploreCatalog({
   const maxProductDailyRate = useMemo(() => {
     let max = 0;
     for (const p of allProducts) {
-      if (typeof p.rentalPriceDaily === "number" && p.rentalPriceDaily > max) {
-        max = p.rentalPriceDaily;
+      if (p.isRentable === false) continue;
+      const daily = Number(p.rentalPriceDaily);
+      if (!Number.isNaN(daily) && daily > max) {
+        max = daily;
       }
     }
-    return max > 0 ? Math.ceil(max / 100) * 100 : 2000;
+    const rounded = Math.ceil(max / 100) * 100;
+    return Math.max(1000, rounded);
   }, [allProducts]);
 
   const activeCategoryObj = categories.find((c) => c.slug === selectedCategory);
@@ -322,10 +325,10 @@ export function ExploreCatalog({
     <div className="min-h-screen bg-[#F5F0E8]">
       {/* STICKY COMPACT FILTER BAR DIRECTLY BELOW NAVBAR */}
       <div className="sticky top-16 z-30 bg-[#FAF7F2] border-b border-[#E5DEC9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
           {/* Horizontal Category Pills */}
           <div
-            className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 no-scrollbar"
+            className="flex items-center gap-2 overflow-x-auto pb-1.5 lg:pb-0 no-scrollbar"
             role="tablist"
             aria-label="Filter marketplace by category"
           >
@@ -449,11 +452,19 @@ export function ExploreCatalog({
           <aside
             aria-label="Catalog filters"
             className={`hidden lg:block shrink-0 transition-all duration-200 ${
-              railCollapsed ? "w-11" : "w-64"
+              railCollapsed ? "w-12" : "w-64"
             }`}
           >
-            <div className="sticky top-[148px] bg-[#FAF7F2] rounded-2xl border border-[#E5DEC9] p-4">
-              <div className="flex items-center justify-between gap-2">
+            <div
+              className={`sticky top-[148px] bg-[#FAF7F2] rounded-2xl border border-[#E5DEC9] ${
+                railCollapsed ? "p-2" : "p-4"
+              }`}
+            >
+              <div
+                className={`flex items-center gap-2 ${
+                  railCollapsed ? "justify-center" : "justify-between"
+                }`}
+              >
                 {!railCollapsed && (
                   <span className="text-xs font-semibold text-[#18352D] flex items-center gap-1.5">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-[#C46A42]" />
@@ -464,7 +475,8 @@ export function ExploreCatalog({
                   type="button"
                   onClick={() => setRailCollapsed((prev) => !prev)}
                   aria-label={railCollapsed ? "Expand filter rail" : "Collapse filter rail"}
-                  className="p-1.5 rounded-lg text-[#63736A] hover:text-[#18352D] hover:bg-[#F5F0E8] transition-colors"
+                  title={railCollapsed ? "Expand filters" : "Collapse filters"}
+                  className="p-1.5 rounded-lg text-[#63736A] hover:text-[#18352D] hover:bg-[#F5F0E8] transition-colors shrink-0"
                 >
                   {railCollapsed ? (
                     <ChevronRight className="w-4 h-4" />

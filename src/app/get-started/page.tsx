@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -61,6 +62,20 @@ const steps = [
 
 export default function GetStartedPage() {
   const shouldReduceMotion = useReducedMotion();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated) setIsAuthenticated(true);
+      })
+      .catch(() => {});
+  }, []);
+
+  const ctaHref = isAuthenticated ? "/marketplace" : "/login?tab=register&callbackUrl=/marketplace";
+  const ctaLabel = isAuthenticated ? "Go to Marketplace" : "Get Started";
+
   const entrance = shouldReduceMotion
     ? { initial: false as const }
     : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } };
@@ -103,10 +118,10 @@ export default function GetStartedPage() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/login"
+                  href={ctaHref}
                   className="transition-luxury inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ywd-orange px-6 text-sm font-semibold text-ywd-white shadow-ywd-subtle hover:bg-ywd-orange-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange focus-visible:ring-offset-4 focus-visible:ring-offset-ywd-cream"
                 >
-                  Get Started <ArrowRight className="h-4 w-4" />
+                  {ctaLabel} <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </div>
@@ -242,10 +257,10 @@ export default function GetStartedPage() {
                 </h2>
               </div>
               <Link
-                href="/login"
+                href={ctaHref}
                 className="transition-luxury inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-ywd-orange px-6 text-sm font-semibold text-ywd-white hover:bg-ywd-orange-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-cream focus-visible:ring-offset-4 focus-visible:ring-offset-ywd-forest"
               >
-                Get Started <ArrowRight className="h-4 w-4" />
+                {ctaLabel} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>

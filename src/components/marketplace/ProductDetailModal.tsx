@@ -53,6 +53,9 @@ export function ProductDetailModal({
   const [durationTier, setDurationTier] = useState<DurationTier>(initialDuration as DurationTier);
   const [durationUnits, setDurationUnits] = useState(1);
   const [deliveryMethod, setDeliveryMethod] = useState<"PICKUP" | "DELIVERY">("PICKUP");
+  const [purchaseShippingMethod, setPurchaseShippingMethod] = useState<
+    "CAMPUS_HANDOVER" | "ADDRESS_DELIVERY"
+  >("CAMPUS_HANDOVER");
   const [deliveryAddress, setDeliveryAddress] = useState("");
 
   // Dates
@@ -91,6 +94,13 @@ export function ProductDetailModal({
           setMode("buy");
         } else if (data && data.isRentable !== false && !data.isPurchasable) {
           setMode("rent");
+        }
+        if (data) {
+          if (data.pickupAvailable !== false) {
+            setPurchaseShippingMethod("CAMPUS_HANDOVER");
+          } else if (data.deliveryAvailable !== false) {
+            setPurchaseShippingMethod("ADDRESS_DELIVERY");
+          }
         }
         setLoading(false);
       })
@@ -210,8 +220,14 @@ export function ProductDetailModal({
     setErrorMsg(null);
 
     try {
-      if (!deliveryAddress.trim()) {
-        throw new Error("Please enter your complete shipping/delivery address.");
+      const supportsHandover = product.pickupAvailable !== false;
+      const supportsDelivery = product.deliveryAvailable !== false;
+      if (!supportsHandover && !supportsDelivery) {
+        throw new Error("No shipping or handover option is enabled for this listing.");
+      }
+
+      if (purchaseShippingMethod === "ADDRESS_DELIVERY" && deliveryAddress.trim().length < 10) {
+        throw new Error("Please enter your complete shipping/delivery address (at least 10 characters).");
       }
 
       const res = await fetch("/api/orders", {
@@ -219,7 +235,9 @@ export function ProductDetailModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productId: product.id,
-          deliveryAddress,
+          shippingMethod: purchaseShippingMethod,
+          deliveryAddress:
+            purchaseShippingMethod === "ADDRESS_DELIVERY" ? deliveryAddress.trim() : "",
         }),
       });
 
@@ -401,8 +419,14 @@ export function ProductDetailModal({
                       <span className="font-mono text-sm font-semibold text-[#18352D]">
                         {product.owner?.alias || "Verified Peer"}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#789681]/20 text-[#18352D]">
-                        Verified lender
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                          product.owner?.isVerified
+                            ? "bg-[#789681]/20 text-[#18352D]"
+                            : "bg-[#E5DEC9]/60 text-[#63736A]"
+                        }`}
+                      >
+                        {product.owner?.isVerified ? "Verified lender" : "Peer lender"}
                       </span>
                     </div>
                     <p className="text-xs text-[#63736A] mt-0.5">
@@ -694,7 +718,13 @@ export function ProductDetailModal({
               )}
 
               {/* OUTRIGHT PURCHASE ENGINE */}
-              {mode === "buy" && (
+              {mode === "buy" && (() => {
+                const supportsHandover = product.pickupAvailable !== false;
+                const supportsDelivery = product.deliveryAvailable !== false;
+                const shippingFee = purchaseShippingMethod === "ADDRESS_DELIVERY" ? 99 : 0;
+                const orderTotal = (product.buyPrice || 0) + shippingFee;
+
+                return (
                 <div className="space-y-4">
                   <div className="bg-[#FFFFFF] p-4 rounded-2xl border border-[#E5DEC9] space-y-1.5">
                     <span className="text-xs text-[#63736A] font-medium block">
@@ -704,40 +734,150 @@ export function ProductDetailModal({
                       <span className="text-2xl font-bold text-[#18352D] font-mono tabular-nums">
                         {formatINR(product.buyPrice || 0)}
                       </span>
-                      <span className="text-xs text-[#63736A] line-through">
-                        {formatINR(product.mrpReference)} retail
-                      </span>
+                      {Number(product.mrpReference) > 0 && (
+                        <span className="text-xs text-[#63736A] line-through">
+                          {formatINR(product.mrpReference)} retail
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-[#789681] font-medium">
                       Verified pre-owned hardware with 7-day operational guarantee.
                     </p>
                   </div>
 
-                  <div>
-                    <label className="text-xs font-semibold text-[#18352D] block mb-1">
-                      Shipping / Delivery Address:
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                      placeholder="Room number, building, complete address, pincode..."
-                      className="w-full p-2.5 bg-[#FFFFFF] rounded-xl border border-[#E5DEC9] text-xs text-[#18352D] focus:outline-none focus:border-[#18352D]"
-                    />
+                  {/* Shipping Selection */}
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-[#18352D] block">
+                      Select Shipping / Handover Method:
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {supportsHandover && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPurchaseShippingMethod("CAMPUS_HANDOVER");
+                            if (errorMsg) setErrorMsg(null);
+                          }}
+                          aria-pressed={purchaseShippingMethod === "CAMPUS_HANDOVER"}
+                          className={`p-3 rounded-xl border text-left transition-all ${
+                            purchaseShippingMethod === "CAMPUS_HANDOVER"
+                              ? "bg-[#18352D] text-white border-[#18352D]"
+                              : "bg-[#FFFFFF] text-[#18352D] border-[#E5DEC9] hover:border-[#18352D]/40"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold">Campus Handover</span>
+                            <span
+                              className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                                purchaseShippingMethod === "CAMPUS_HANDOVER"
+                                  ? "bg-[#789681]/30 text-white"
+                                  : "bg-[#789681]/15 text-[#18352D]"
+                              }`}
+                            >
+                              FREE
+                            </span>
+                          </div>
+                          <p
+                            className={`text-[11px] mt-1 truncate ${
+                              purchaseShippingMethod === "CAMPUS_HANDOVER"
+                                ? "text-[#D6E0D9]"
+                                : "text-[#63736A]"
+                            }`}
+                          >
+                            {product.campusHub || "Central Handover Point"}
+                          </p>
+                        </button>
+                      )}
+
+                      {supportsDelivery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPurchaseShippingMethod("ADDRESS_DELIVERY");
+                            if (errorMsg) setErrorMsg(null);
+                          }}
+                          aria-pressed={purchaseShippingMethod === "ADDRESS_DELIVERY"}
+                          className={`p-3 rounded-xl border text-left transition-all ${
+                            purchaseShippingMethod === "ADDRESS_DELIVERY"
+                              ? "bg-[#18352D] text-white border-[#18352D]"
+                              : "bg-[#FFFFFF] text-[#18352D] border-[#E5DEC9] hover:border-[#18352D]/40"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold">Address Delivery</span>
+                            <span
+                              className={`text-[10px] font-mono font-semibold ${
+                                purchaseShippingMethod === "ADDRESS_DELIVERY"
+                                  ? "text-[#F5F0E8]"
+                                  : "text-[#C46A42]"
+                              }`}
+                            >
+                              ₹99
+                            </span>
+                          </div>
+                          <p
+                            className={`text-[11px] mt-1 ${
+                              purchaseShippingMethod === "ADDRESS_DELIVERY"
+                                ? "text-[#D6E0D9]"
+                                : "text-[#63736A]"
+                            }`}
+                          >
+                            Doorstep / hostel delivery
+                          </p>
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {purchaseShippingMethod === "ADDRESS_DELIVERY" && supportsDelivery ? (
+                    <div>
+                      <label className="text-xs font-semibold text-[#18352D] block mb-1">
+                        Shipping / Delivery Address:
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        placeholder="Room number, building, complete address, pincode..."
+                        className="w-full p-2.5 bg-[#FFFFFF] rounded-xl border border-[#E5DEC9] text-xs text-[#18352D] focus:outline-none focus:border-[#18352D]"
+                      />
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] text-xs text-[#63736A] flex items-start gap-2">
+                      <MapPin className="w-4 h-4 text-[#C46A42] shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-semibold text-[#18352D] block">
+                          Free Campus Handover Selected
+                        </span>
+                        <span>
+                          Collect in person at {product.campusHub || "Central Handover Point"}.
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="bg-[#FFFFFF] p-3.5 rounded-xl border border-[#E5DEC9] space-y-1.5 text-xs">
                     <div className="flex justify-between text-[#63736A]">
                       <span>Item Subtotal</span>
-                      <span className="font-mono tabular-nums text-[#18352D] font-medium">{formatINR(product.buyPrice || 0)}</span>
+                      <span className="font-mono tabular-nums text-[#18352D] font-medium">
+                        {formatINR(product.buyPrice || 0)}
+                      </span>
                     </div>
                     <div className="flex justify-between text-[#63736A]">
-                      <span>Logistics & Express Shipping</span>
-                      <span className="font-mono tabular-nums text-[#18352D]">₹99</span>
+                      <span>
+                        {purchaseShippingMethod === "CAMPUS_HANDOVER"
+                          ? "Campus Handover"
+                          : "Logistics & Express Shipping"}
+                      </span>
+                      <span className="font-mono tabular-nums text-[#18352D]">
+                        {shippingFee === 0 ? "Free (₹0)" : formatINR(shippingFee)}
+                      </span>
                     </div>
                     <div className="pt-2 border-t border-[#E5DEC9] flex justify-between font-bold text-sm text-[#18352D]">
                       <span>Total Amount:</span>
-                      <span className="font-mono tabular-nums text-[#C46A42]">{formatINR((product.buyPrice || 0) + 99)}</span>
+                      <span className="font-mono tabular-nums text-[#C46A42]">
+                        {formatINR(orderTotal)}
+                      </span>
                     </div>
                   </div>
 
@@ -765,13 +905,14 @@ export function ProductDetailModal({
                       <span>Processing Purchase...</span>
                     ) : (
                       <>
-                        <span>Complete Purchase ({formatINR((product.buyPrice || 0) + 99)})</span>
+                        <span>Complete Purchase ({formatINR(orderTotal)})</span>
                         <ArrowRight className="w-4 h-4 text-[#C46A42]" />
                       </>
                     )}
                   </button>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         )}

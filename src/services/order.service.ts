@@ -4,10 +4,12 @@ import { prisma } from "@/lib/prisma";
 export interface CreatePurchaseInput {
   productId: string;
   buyerId: string;
-  deliveryAddress: string;
+  shippingMethod?: "CAMPUS_HANDOVER" | "ADDRESS_DELIVERY";
+  deliveryAddress?: string;
 }
 
 export async function createPurchaseOrder(input: CreatePurchaseInput) {
+  const shippingMethod = input.shippingMethod || "ADDRESS_DELIVERY";
   const isPg = await store.checkPostgres();
   if (isPg) {
     try {
@@ -28,16 +30,33 @@ export async function createPurchaseOrder(input: CreatePurchaseInput) {
           throw new Error("You cannot purchase your own listing.");
         }
 
-        // Atomically mark product as unavailable / sold
-        await tx.product.update({
-          where: { id: product.id },
+        if (shippingMethod === "CAMPUS_HANDOVER" && product.pickupAvailable === false) {
+          throw new Error("Free Campus Handover is not supported for this listing.");
+        }
+        if (shippingMethod === "ADDRESS_DELIVERY" && product.deliveryAvailable === false) {
+          throw new Error("Address-based shipping is not supported for this listing.");
+        }
+        if (shippingMethod === "ADDRESS_DELIVERY" && (!input.deliveryAddress || input.deliveryAddress.trim().length < 10)) {
+          throw new Error("Please provide a complete delivery address.");
+        }
+
+        // Atomically mark product as unavailable / sold only if still available
+        const claimed = await tx.product.updateMany({
+          where: { id: product.id, isAvailable: true },
           data: { isAvailable: false },
         });
+        if (claimed.count === 0) {
+          throw new Error("This item is already sold or unavailable.");
+        }
 
         const orderId = `ord_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
         const orderNumber = `YWD-BUY-${Math.floor(100000 + Math.random() * 900000)}`;
-        const deliveryFee = 99;
+        const deliveryFee = shippingMethod === "CAMPUS_HANDOVER" ? 0 : 99;
         const totalAmount = product.buyPrice + deliveryFee;
+        const resolvedAddress =
+          shippingMethod === "CAMPUS_HANDOVER"
+            ? `Campus Handover: ${product.campusHub || "Central Handover Point"}`
+            : input.deliveryAddress!.trim();
 
         const newOrder = await tx.purchaseOrder.create({
           data: {
@@ -49,7 +68,7 @@ export async function createPurchaseOrder(input: CreatePurchaseInput) {
             deliveryFee,
             totalAmount,
             status: "PAID",
-            deliveryAddress: input.deliveryAddress,
+            deliveryAddress: resolvedAddress,
           },
           include: {
             product: { include: { images: true } },
@@ -100,10 +119,24 @@ export async function createPurchaseOrder(input: CreatePurchaseInput) {
     throw new Error("You cannot purchase your own listing.");
   }
 
+  if (shippingMethod === "CAMPUS_HANDOVER" && product.pickupAvailable === false) {
+    throw new Error("Free Campus Handover is not supported for this listing.");
+  }
+  if (shippingMethod === "ADDRESS_DELIVERY" && product.deliveryAvailable === false) {
+    throw new Error("Address-based shipping is not supported for this listing.");
+  }
+  if (shippingMethod === "ADDRESS_DELIVERY" && (!input.deliveryAddress || input.deliveryAddress.trim().length < 10)) {
+    throw new Error("Please provide a complete delivery address.");
+  }
+
   const orderId = `ord_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const orderNumber = `YWD-BUY-${Math.floor(100000 + Math.random() * 900000)}`;
-  const deliveryFee = 99;
+  const deliveryFee = shippingMethod === "CAMPUS_HANDOVER" ? 0 : 99;
   const totalAmount = product.buyPrice + deliveryFee;
+  const resolvedAddress =
+    shippingMethod === "CAMPUS_HANDOVER"
+      ? `Campus Handover: ${product.campusHub || "Central Handover Point"}`
+      : input.deliveryAddress!.trim();
 
   const newOrder = {
     id: orderId,
@@ -116,7 +149,7 @@ export async function createPurchaseOrder(input: CreatePurchaseInput) {
     deliveryFee,
     totalAmount,
     status: "PAID",
-    deliveryAddress: input.deliveryAddress,
+    deliveryAddress: resolvedAddress,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };

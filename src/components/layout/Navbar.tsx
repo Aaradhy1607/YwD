@@ -208,16 +208,46 @@ export function Navbar({
               </button>
             );
           })}
-          <Link
-            href="/get-started"
-            className={`relative py-2 text-[13px] font-medium tracking-normal transition-colors whitespace-nowrap focus:outline-none ${
-              cosmicMode
-                ? "text-white/60 hover:text-white"
-                : "text-[#63736A] hover:text-[#18352D]"
-            }`}
-          >
-            Get Started
-          </Link>
+          {isLoggedIn ? (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveScreen("dashboard");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`relative py-2 text-[13px] font-medium tracking-normal transition-colors whitespace-nowrap focus:outline-none ${
+                activeScreen === "dashboard"
+                  ? cosmicMode
+                    ? "text-emerald-400 font-semibold"
+                    : "text-[#18352D] font-semibold"
+                  : cosmicMode
+                  ? "text-white/60 hover:text-white"
+                  : "text-[#63736A] hover:text-[#18352D]"
+              }`}
+            >
+              <span>Dashboard</span>
+              {activeScreen === "dashboard" && (
+                <motion.div
+                  layoutId="navbar-active-indicator"
+                  transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                  className={`absolute -bottom-[21px] sm:-bottom-[20px] left-0 right-0 h-[2px] rounded-full ${
+                    cosmicMode ? "bg-emerald-400" : "bg-[#C46A42]"
+                  }`}
+                />
+              )}
+            </button>
+          ) : (
+            <Link
+              href="/get-started"
+              className={`relative py-2 text-[13px] font-medium tracking-normal transition-colors whitespace-nowrap focus:outline-none ${
+                cosmicMode
+                  ? "text-white/60 hover:text-white"
+                  : "text-[#63736A] hover:text-[#18352D]"
+              }`}
+            >
+              Get Started
+            </Link>
+          )}
 
           {/* My Rentals (visible in center on large screens when logged in) */}
           {isLoggedIn && (
@@ -639,13 +669,30 @@ export function Navbar({
                 </button>
               ))}
 
-              <Link
-                href="/get-started"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#18352D] hover:bg-[#FAF7F2] transition-colors"
-              >
-                Get Started
-              </Link>
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveScreen("dashboard");
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                    activeScreen === "dashboard"
+                      ? "bg-[#18352D] text-white"
+                      : "text-[#18352D] hover:bg-[#FAF7F2]"
+                  }`}
+                >
+                  Dashboard
+                </button>
+              ) : (
+                <Link
+                  href="/get-started"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#18352D] hover:bg-[#FAF7F2] transition-colors"
+                >
+                  Get Started
+                </Link>
+              )}
 
               {onOpenGuidedDiscovery && (
                 <button

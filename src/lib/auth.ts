@@ -220,6 +220,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
   session: {
     strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // Refresh JWT expiry once every 24 hours
   },
-  secret: process.env.AUTH_SECRET || "default_development_secret_32_characters_long",
+  cookies: {
+    sessionToken: {
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 30 * 24 * 60 * 60, // Persist across browser restarts
+      },
+    },
+  },
+  secret:
+    process.env.AUTH_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    "default_development_secret_32_characters_long",
 });

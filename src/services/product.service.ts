@@ -343,8 +343,17 @@ export async function createProductListing(data: any, ownerId: string) {
   if (isPg) {
     try {
       const newId = `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const categories = await prisma.category.findMany();
-      const targetCat = categories.find((c) => c.id === data.categoryId || c.slug === data.categoryId);
+      const categories = await prisma.category.findMany({ orderBy: { order: "asc" } });
+      const normalizedCatInput = (data.categoryId || "").toString().trim().toLowerCase();
+      const targetCat = categories.find(
+        (c) =>
+          c.id.toLowerCase() === normalizedCatInput ||
+          c.slug.toLowerCase() === normalizedCatInput ||
+          c.name.toLowerCase() === normalizedCatInput
+      );
+      if (normalizedCatInput && !targetCat) {
+        throw new ListingError("Invalid equipment category selected.", 400);
+      }
       const categoryId = targetCat?.id || categories[0]?.id || "cat_electronics";
 
       const created = await prisma.product.create({
@@ -403,7 +412,14 @@ export async function createProductListing(data: any, ownerId: string) {
   store.assertProductionDatabase();
   const newId = createdProduct?.id || `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const categories = store.getDB().categories;
-  const category = categories.find((c) => c.id === data.categoryId || c.slug === data.categoryId) || categories[0];
+  const normalizedCatInput = (data.categoryId || "").toString().trim().toLowerCase();
+  const category =
+    categories.find(
+      (c) =>
+        c.id.toLowerCase() === normalizedCatInput ||
+        c.slug.toLowerCase() === normalizedCatInput ||
+        c.name.toLowerCase() === normalizedCatInput
+    ) || categories[0];
 
   const userProfile =
     store.getDB().anonymousProfiles.find((ap) => ap.userId === ownerId) || {

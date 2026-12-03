@@ -85,8 +85,11 @@ export function ProductCard({
   };
 
   const { rate, unit } = getDisplayRate(selectedTier);
-  const isRentable = product.isRentable !== false;
-  const isPurchasable = Boolean(product.isPurchasable && product.buyPrice);
+  const isRentable =
+    product.isRentable !== false &&
+    Number(product.rentalPriceDaily) > 0 &&
+    Number(rate) > 0;
+  const isPurchasable = Boolean(product.isPurchasable && Number(product.buyPrice) > 0);
   const defaultActionMode: "rent" | "buy" = !isRentable && isPurchasable ? "buy" : "rent";
   const statusLabel = product.conditionGrade
     ? product.conditionGrade

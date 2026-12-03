@@ -553,17 +553,17 @@ export function GuidedDiscoveryModal({
                       <div
                         key={item.id}
                         onClick={() => setSelectedTimeline(item.id)}
-                        className={`p-4.5 rounded-2xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
+                        className={`p-4 sm:p-5 rounded-2xl border text-left cursor-pointer transition-all flex flex-col justify-between min-w-0 break-words ${
                           isSelected
                             ? "bg-[#FFFFFF] border-[#18352D] shadow-sm ring-1 ring-[#18352D]"
                             : "bg-[#FFFFFF]/70 border-[#E5DEC9] hover:bg-[#FFFFFF] hover:border-[#18352D]/40"
                         }`}
                       >
-                        <div>
-                          <h4 className="font-semibold text-sm sm:text-base text-[#18352D]">
+                        <div className="min-w-0">
+                          <h4 className="font-semibold text-sm sm:text-base text-[#18352D] break-words">
                             {item.label}
                           </h4>
-                          <p className="text-xs text-[#63736A] mt-1 leading-relaxed">
+                          <p className="text-xs text-[#63736A] mt-1.5 leading-relaxed break-words">
                             {item.description}
                           </p>
                         </div>
@@ -628,9 +628,9 @@ export function GuidedDiscoveryModal({
                     return (
                       <div
                         key={p.id}
-                        className="bg-[#FFFFFF] rounded-2xl border border-[#E5DEC9] p-4.5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#18352D] transition-all"
+                        className="bg-[#FFFFFF] rounded-2xl border border-[#E5DEC9] p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#18352D] transition-all min-w-0"
                       >
-                        <div className="space-y-3">
+                        <div className="space-y-3 min-w-0">
                           {/* Image & Tags */}
                           <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[#FAF7F2] border border-[#E5DEC9]">
                             <img
@@ -638,39 +638,52 @@ export function GuidedDiscoveryModal({
                               alt={p.title}
                               className="w-full h-full object-cover object-center"
                             />
-                            <div className="absolute top-2.5 left-2.5 flex gap-1.5">
-                              <span className="px-2 py-0.5 rounded bg-white/95 text-[10px] font-medium text-[#18352D] border border-[#E5DEC9] shadow-xs">
-                                {p.conditionGrade || "Mint Grade"}
+                            <div className="absolute top-2.5 left-2.5 flex gap-1.5 max-w-[calc(100%-1.25rem)]">
+                              <span className="px-2 py-0.5 rounded bg-white/95 text-[10px] font-medium text-[#18352D] border border-[#E5DEC9] shadow-xs truncate">
+                                {p.conditionGrade || "Excellent"}
                               </span>
                             </div>
                           </div>
 
-                          <div>
-                            <div className="flex items-center gap-1 text-[11px] font-mono text-[#63736A] mb-1">
-                              <MapPin className="w-3 h-3 text-[#C46A42]" />
-                              <span>{p.campusHub || "Central Locker Hub A"}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1 text-[11px] font-mono text-[#63736A] mb-1 min-w-0">
+                              <MapPin className="w-3 h-3 text-[#C46A42] shrink-0" />
+                              <span className="truncate">{p.campusHub || "Central Locker Hub A"}</span>
                             </div>
-                            <h4 className="font-semibold text-base text-[#18352D] line-clamp-1">
+                            <h4 className="font-semibold text-base text-[#18352D] line-clamp-1 break-words">
                               {p.title}
                             </h4>
-                            <p className="text-xs text-[#63736A] line-clamp-2 mt-1 leading-relaxed">
+                            <p className="text-xs text-[#63736A] line-clamp-2 mt-1 leading-relaxed break-words">
                               {p.description}
                             </p>
                           </div>
                         </div>
 
                         {/* Pricing & CTA */}
-                        <div className="pt-3 border-t border-[#E5DEC9] flex items-center justify-between gap-3">
-                          <div>
-                            <span className="text-[10px] text-[#63736A] block font-mono">
-                              CALCULATED {selectedTimeline.toUpperCase()}
-                            </span>
-                            <div className="flex items-baseline gap-1 mt-0.5">
-                              <span className="font-semibold text-lg text-[#18352D] font-mono tabular-nums">
-                                {formatINR(price)}
-                              </span>
-                              <span className="text-xs text-[#63736A]">/{selectedTimeline}</span>
-                            </div>
+                        <div className="pt-3 border-t border-[#E5DEC9] flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            {p.isRentable !== false && price > 0 ? (
+                              <>
+                                <span className="text-[10px] text-[#63736A] block font-mono">
+                                  CALCULATED {selectedTimeline.toUpperCase()}
+                                </span>
+                                <div className="flex items-baseline gap-1 mt-0.5">
+                                  <span className="font-semibold text-lg text-[#18352D] font-mono tabular-nums">
+                                    {formatINR(price)}
+                                  </span>
+                                  <span className="text-xs text-[#63736A]">/{selectedTimeline}</span>
+                                </div>
+                              </>
+                            ) : p.isPurchasable && Number(p.buyPrice) > 0 ? (
+                              <>
+                                <span className="text-[10px] text-[#C46A42] block font-mono uppercase">
+                                  Outright Buy
+                                </span>
+                                <span className="font-semibold text-lg text-[#18352D] font-mono tabular-nums">
+                                  {formatINR(p.buyPrice)}
+                                </span>
+                              </>
+                            ) : null}
                           </div>
 
                           <button
@@ -678,12 +691,12 @@ export function GuidedDiscoveryModal({
                             onClick={() => {
                               onOpenProductDetail(
                                 p.id,
-                                selectedMode === "buy" ? "buy" : "rent",
+                                p.isRentable === false || selectedMode === "buy" ? "buy" : "rent",
                                 selectedTimeline
                               );
                               onClose();
                             }}
-                            className="px-3.5 py-2 rounded-xl bg-[#18352D] hover:bg-[#C46A42] text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
+                            className="px-3.5 py-2 rounded-xl bg-[#18352D] hover:bg-[#C46A42] text-white text-xs font-medium flex items-center gap-1.5 transition-colors shrink-0"
                           >
                             <span>Inspect</span>
                             <ArrowRight className="w-3 h-3" />
@@ -695,7 +708,7 @@ export function GuidedDiscoveryModal({
                 </div>
 
                 {/* Final Actions Callout */}
-                <div className="bg-[#FAF7F2] p-4.5 rounded-2xl border border-[#E5DEC9] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="bg-[#FAF7F2] p-4 sm:p-5 rounded-2xl border border-[#E5DEC9] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-2.5 text-xs text-[#63736A]">
                     <ShieldCheck className="w-4 h-4 text-[#789681] shrink-0" />
                     <span>

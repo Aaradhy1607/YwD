@@ -137,7 +137,16 @@ export const createBookingSchema = z.object({
 
 export const purchaseOrderSchema = z.object({
   productId: z.string().min(1, "Product ID is required"),
-  deliveryAddress: z.string().min(10, "Full delivery address is required"),
+  shippingMethod: z.enum(["CAMPUS_HANDOVER", "ADDRESS_DELIVERY"]).default("ADDRESS_DELIVERY"),
+  deliveryAddress: z.string().optional().default(""),
+}).superRefine((data, ctx) => {
+  if (data.shippingMethod === "ADDRESS_DELIVERY" && data.deliveryAddress.trim().length < 10) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Full delivery address is required (at least 10 characters)",
+      path: ["deliveryAddress"],
+    });
+  }
 });
 
 export const verifyPaymentSchema = z.object({

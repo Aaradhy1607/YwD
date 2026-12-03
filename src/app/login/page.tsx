@@ -9,7 +9,8 @@ import { AuthCard } from "@/components/auth/AuthCard";
 function LoginContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const rawCallback = searchParams.get("callbackUrl");
+  const callbackUrl = !rawCallback || rawCallback === "/" ? "/marketplace" : rawCallback;
   const initialTab = searchParams.get("tab") === "register" ? "register" : "signin";
 
   const [checkingSession, setCheckingSession] = useState(true);

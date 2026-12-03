@@ -404,12 +404,20 @@ export function CategoriesView({
                             {product.campusHub || "Campus Hub"}
                           </p>
                           <div className="flex items-center gap-2 mt-1 text-xs font-mono">
-                            <span className="font-semibold text-[#18352D]">
-                              {formatINR(product.rentalPriceDaily)}/day
-                            </span>
-                            <span className="text-[#63736A]">
-                              • Dep {formatINR(product.deposit)}
-                            </span>
+                            {product.isRentable !== false && Number(product.rentalPriceDaily) > 0 ? (
+                              <>
+                                <span className="font-semibold text-[#18352D]">
+                                  {formatINR(product.rentalPriceDaily)}/day
+                                </span>
+                                <span className="text-[#63736A]">
+                                  • Dep {formatINR(product.deposit)}
+                                </span>
+                              </>
+                            ) : product.isPurchasable && Number(product.buyPrice) > 0 ? (
+                              <span className="font-semibold text-[#18352D]">
+                                Buy {formatINR(product.buyPrice)}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </button>

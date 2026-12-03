@@ -88,7 +88,7 @@ export function sanitizeToAnonymousProfile(user: any): PublicAnonymousUser {
       avatarColor: "#18352D",
       trustScore: 98.0,
       completedRentals: 0,
-      isVerified: true,
+      isVerified: false,
       campusHub: "Central Verified Locker • Hub A",
     };
   }
@@ -105,7 +105,7 @@ export function sanitizeToAnonymousProfile(user: any): PublicAnonymousUser {
     bio: profile.bio || "Active participant in YwD circular recommerce.",
     trustScore: typeof profile.trustScore === "number" ? profile.trustScore : 99.0,
     completedRentals: profile.completedRentals || 0,
-    isVerified: profile.isVerified ?? true,
+    isVerified: Boolean(profile.isVerified),
     campusHub: profile.campusHub || "Central Verified Locker • Hub A",
   };
 }

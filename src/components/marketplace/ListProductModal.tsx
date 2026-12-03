@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   X,
   Upload,
@@ -29,7 +29,7 @@ export function ListProductModal({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id || "");
-  const [conditionGrade, setConditionGrade] = useState("Mint (Like New)");
+  const [conditionGrade, setConditionGrade] = useState("Excellent");
   const [listingType, setListingType] = useState<"rent" | "sell" | "both" | null>(null);
   const [rentalPriceDaily, setRentalPriceDaily] = useState("299");
   const [rentalPriceWeekly, setRentalPriceWeekly] = useState("1299");
@@ -37,7 +37,7 @@ export function ListProductModal({
   const [rentalPriceMonthly, setRentalPriceMonthly] = useState("3999");
   const [rentalPriceSemester, setRentalPriceSemester] = useState("8999");
   const [deposit, setDeposit] = useState("2500");
-  const [mrpReference, setMrpReference] = useState("24999");
+  const [mrpReference, setMrpReference] = useState("");
   const [buyPrice, setBuyPrice] = useState("");
   const [campusHub, setCampusHub] = useState("Central Verified Locker • Hub A");
   const [pickupAddress, setPickupAddress] = useState("");
@@ -54,11 +54,16 @@ export function ListProductModal({
   const [imageError, setImageError] = useState<string | null>(null);
   const [uploadSuccessMsg, setUploadSuccessMsg] = useState<string | null>(null);
 
-  // Specifications
-  const [specList, setSpecList] = useState<{ key: string; value: string }[]>([
-    { key: "Brand", value: "Apple" },
-    { key: "Warranty", value: "Verified Active" },
+  // Specifications (empty by default with helpful placeholders)
+  const [specList, setSpecList] = useState<{ id: string; key: string; value: string }[]>([
+    { id: "spec-initial-1", key: "", value: "" },
   ]);
+
+  useEffect(() => {
+    if (!categoryId && categories.length > 0) {
+      setCategoryId(categories[0].id);
+    }
+  }, [categories, categoryId]);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -163,11 +168,12 @@ export function ListProductModal({
   };
 
   const handleAddSpec = () => {
-    setSpecList((prev) => [...prev, { key: "", value: "" }]);
+    const uniqueId = `spec-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setSpecList((prev) => [...prev, { id: uniqueId, key: "", value: "" }]);
   };
 
-  const handleRemoveSpec = (idx: number) => {
-    setSpecList((prev) => prev.filter((_, i) => i !== idx));
+  const handleRemoveSpec = (id: string) => {
+    setSpecList((prev) => prev.filter((item) => item.id !== id));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -364,10 +370,10 @@ export function ListProductModal({
                 onChange={(e) => setConditionGrade(e.target.value)}
                 className="w-full p-3 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] text-xs sm:text-sm text-[#18352D] font-medium focus:outline-none focus:border-[#18352D]"
               >
-                <option value="Mint (Like New)">Mint (Like New - Flawless)</option>
-                <option value="Excellent">Excellent (Minor signs of handling)</option>
-                <option value="Very Good">Very Good (Light cosmetic scuffs)</option>
-                <option value="Good">Good (Fully functional, visible wear)</option>
+                <option value="Excellent">Excellent — Like-new condition with negligible signs of use</option>
+                <option value="Good">Good — Fully functional with minor visible signs of use</option>
+                <option value="Fair">Fair — Functional with noticeable cosmetic wear</option>
+                <option value="Heavily Used">Heavily Used — Significant visible wear; defects disclosed</option>
               </select>
             </div>
           </div>
@@ -560,6 +566,7 @@ export function ListProductModal({
                   required={listingType !== "sell"}
                   value={mrpReference}
                   onChange={(e) => setMrpReference(e.target.value)}
+                  placeholder="e.g. 24999"
                   className="w-full sm:w-1/2 p-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5DEC9] text-xs sm:text-sm font-mono font-medium text-[#18352D] focus:outline-none focus:border-[#18352D]"
                 />
               </div>
@@ -722,15 +729,16 @@ export function ListProductModal({
             </div>
 
             <div className="space-y-2">
-              {specList.map((spec, idx) => (
-                <div key={idx} className="flex gap-2">
+              {specList.map((spec) => (
+                <div key={spec.id} className="flex gap-2">
                   <input
                     type="text"
                     value={spec.key}
                     onChange={(e) => {
-                      const updated = [...specList];
-                      updated[idx].key = e.target.value;
-                      setSpecList(updated);
+                      const val = e.target.value;
+                      setSpecList((prev) =>
+                        prev.map((item) => (item.id === spec.id ? { ...item, key: val } : item))
+                      );
                     }}
                     placeholder="Feature (e.g. RAM, Lens Mount)"
                     className="flex-1 p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] text-xs text-[#18352D] focus:outline-none focus:border-[#18352D]"
@@ -739,16 +747,18 @@ export function ListProductModal({
                     type="text"
                     value={spec.value}
                     onChange={(e) => {
-                      const updated = [...specList];
-                      updated[idx].value = e.target.value;
-                      setSpecList(updated);
+                      const val = e.target.value;
+                      setSpecList((prev) =>
+                        prev.map((item) => (item.id === spec.id ? { ...item, value: val } : item))
+                      );
                     }}
                     placeholder="Value (e.g. 16GB, Sony E-Mount)"
                     className="flex-1 p-2 rounded-xl bg-[#FAF7F2] border border-[#E5DEC9] text-xs text-[#18352D] focus:outline-none focus:border-[#18352D]"
                   />
                   <button
                     type="button"
-                    onClick={() => handleRemoveSpec(idx)}
+                    onClick={() => handleRemoveSpec(spec.id)}
+                    aria-label="Remove specification"
                     className="p-2 text-[#63736A] hover:text-[#A64F45]"
                   >
                     <Trash2 className="w-4 h-4" />

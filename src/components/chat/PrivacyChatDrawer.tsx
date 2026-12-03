@@ -30,12 +30,18 @@ export function PrivacyChatDrawer({
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
-          setMessages(data);
+          const seen = new Set<string>();
+          const deduped = data.filter((msg: any) => {
+            if (!msg?.id || seen.has(msg.id)) return false;
+            seen.add(msg.id);
+            return true;
+          });
+          setMessages(deduped);
         } else {
-          // Initial greeting in relay chat
+          // Initial greeting in relay chat (not persisted as a duplicate)
           setMessages([
             {
-              id: "msg_init_1",
+              id: `msg_init_${targetUserId}`,
               senderId: targetUserId,
               senderAlias: targetAlias,
               content:
@@ -57,8 +63,9 @@ export function PrivacyChatDrawer({
     setSending(true);
     setInputText("");
 
+    const tempId = `msg_opt_${Date.now()}`;
     const optimisticMsg = {
-      id: `msg_opt_${Date.now()}`,
+      id: tempId,
       senderId: currentUserId,
       senderAlias: "You",
       content: text,
@@ -76,21 +83,11 @@ export function PrivacyChatDrawer({
         }),
       });
       const saved = await res.json();
-      if (res.ok) {
-        // Automatic bot-counterparty reply for smooth demo interaction
-        setTimeout(() => {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: `msg_reply_${Date.now()}`,
-              senderId: targetUserId,
-              senderAlias: targetAlias,
-              content:
-                "Received your message! The gear is pre-checked and calibrated at our handover station. Ready whenever you confirm your reservation OTP.",
-              createdAt: new Date().toISOString(),
-            },
-          ]);
-        }, 1200);
+      if (res.ok && saved?.id) {
+        // Reconcile optimistic message with persisted message ID without duplicating
+        setMessages((prev) =>
+          prev.map((m) => (m.id === tempId ? { ...saved, senderAlias: "You" } : m))
+        );
       }
     } catch (err) {
       console.error("Message send failed:", err);

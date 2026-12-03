@@ -1,7 +1,11 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, Lock, ArrowUpRight } from "lucide-react";
+import { ShieldCheck, Lock, Instagram, Linkedin, Mail } from "lucide-react";
+
+const INSTAGRAM_URL = process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || "";
+const LINKEDIN_URL = process.env.NEXT_PUBLIC_LINKEDIN_URL?.trim() || "";
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "notifications@ywd.in";
 
 export function Footer({ onNavigate }: { onNavigate: (screen: string) => void }) {
   return (
@@ -28,7 +32,7 @@ export function Footer({ onNavigate }: { onNavigate: (screen: string) => void })
             <p className="text-xs text-[#9BB5A3] max-w-sm leading-relaxed">
               Flexible equipment rental and circular recommerce platform. Access quality gear on your exact terms—from hours to an entire semester, with protected security deposit handling.
             </p>
-            <div className="pt-1 flex items-center gap-3">
+            <div className="pt-1 flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#18352D] text-[#9BB5A3] text-xs font-medium border border-[#789681]/30">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#789681]" />
                 <span>Protected Security Deposit</span>
@@ -37,6 +41,59 @@ export function Footer({ onNavigate }: { onNavigate: (screen: string) => void })
                 <Lock className="w-3.5 h-3.5 text-[#C46A42]" />
                 <span>Confidential Relay</span>
               </div>
+            </div>
+            {/* Official Social & Contact Links */}
+            <div className="pt-2 flex flex-wrap items-center gap-2.5">
+              {INSTAGRAM_URL ? (
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YwD on Instagram"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18352D]/60 hover:bg-[#18352D] text-[#F5F0E8] text-xs font-medium border border-white/10 transition-colors"
+                >
+                  <Instagram className="w-3.5 h-3.5 text-[#C46A42]" />
+                  <span>Instagram</span>
+                </a>
+              ) : (
+                <span
+                  aria-label="YwD Instagram (configurable via NEXT_PUBLIC_INSTAGRAM_URL)"
+                  title="Set NEXT_PUBLIC_INSTAGRAM_URL to enable"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-[#9BB5A3]/70 text-xs font-medium border border-white/10"
+                >
+                  <Instagram className="w-3.5 h-3.5" />
+                  <span>Instagram</span>
+                </span>
+              )}
+              {LINKEDIN_URL ? (
+                <a
+                  href={LINKEDIN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YwD on LinkedIn"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18352D]/60 hover:bg-[#18352D] text-[#F5F0E8] text-xs font-medium border border-white/10 transition-colors"
+                >
+                  <Linkedin className="w-3.5 h-3.5 text-[#789681]" />
+                  <span>LinkedIn</span>
+                </a>
+              ) : (
+                <span
+                  aria-label="YwD LinkedIn (configurable via NEXT_PUBLIC_LINKEDIN_URL)"
+                  title="Set NEXT_PUBLIC_LINKEDIN_URL to enable"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-[#9BB5A3]/70 text-xs font-medium border border-white/10"
+                >
+                  <Linkedin className="w-3.5 h-3.5" />
+                  <span>LinkedIn</span>
+                </span>
+              )}
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                aria-label={`Email YwD at ${CONTACT_EMAIL}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18352D]/60 hover:bg-[#18352D] text-[#F5F0E8] text-xs font-medium border border-white/10 transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#C46A42]" />
+                <span>{CONTACT_EMAIL}</span>
+              </a>
             </div>
           </div>
 

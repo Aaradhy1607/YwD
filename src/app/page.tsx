@@ -48,6 +48,18 @@ export default function YwDApp() {
 
   // User & Data states
   const [userAlias, setUserAlias] = useState("");
+  const [userName, setUserName] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState<{
+    isVerified: boolean;
+    identityVerified: boolean;
+    phoneVerified: boolean;
+    emailVerified: boolean;
+  }>({
+    isVerified: false,
+    identityVerified: false,
+    phoneVerified: false,
+    emailVerified: false,
+  });
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [myListings, setMyListings] = useState<any[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
@@ -134,6 +146,12 @@ export default function YwDApp() {
           if (data.user?.anonymousProfile?.alias) {
             setUserAlias(data.user.anonymousProfile.alias);
           }
+          if (data.user?.displayName) {
+            setUserName(data.user.displayName);
+          }
+          if (data.user?.verification) {
+            setVerificationStatus(data.user.verification);
+          }
           if (data.user?.id) {
             setCurrentUserId(data.user.id);
             fetch("/api/products")
@@ -165,7 +183,11 @@ export default function YwDApp() {
     // Category filter
     if (selectedCategory && selectedCategory !== "all") {
       result = result.filter(
-        (p) => p.categorySlug === selectedCategory || p.categoryId === selectedCategory
+        (p) =>
+          p.categorySlug === selectedCategory ||
+          p.categoryId === selectedCategory ||
+          p.category?.slug === selectedCategory ||
+          p.category?.id === selectedCategory
       );
     }
 
@@ -181,9 +203,14 @@ export default function YwDApp() {
       result = result.filter((p) => p.isPurchasable && Boolean(p.buyPrice));
     }
 
-    // Price filter
-    if (maxDailyPrice !== null) {
-      result = result.filter((p) => (p.rentalPriceDaily || 0) <= maxDailyPrice);
+    // Price filter (applies to rentable products; sale-only products have no daily rental rate)
+    if (maxDailyPrice !== null && transactionFilter !== "buy") {
+      result = result.filter(
+        (p) =>
+          p.isRentable !== false &&
+          Number(p.rentalPriceDaily) > 0 &&
+          Number(p.rentalPriceDaily) <= maxDailyPrice
+      );
     }
 
     // Campus Hub filter
@@ -599,6 +626,8 @@ export default function YwDApp() {
                 myListings={effectiveMyListings}
                 wishlistItems={wishlistItems}
                 userAlias={userAlias}
+                userName={userName}
+                verification={verificationStatus}
                 onOpenReturnModal={(id) => setReturnBookingId(id)}
                 onToggleListingAvailability={async (id) => {
                   try {

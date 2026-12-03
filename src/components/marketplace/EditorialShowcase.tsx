@@ -122,10 +122,18 @@ export function EditorialShowcase({
 
                   <div className="flex items-center justify-between pt-3 border-t border-[#E5DEC9]">
                     <div>
-                      <span className="font-mono font-semibold text-base text-[#18352D]">
-                        {formatINR(item.rentalPriceDaily)}
-                      </span>
-                      <span className="text-xs text-[#63736A]">/day</span>
+                      {item.isRentable !== false && Number(item.rentalPriceDaily) > 0 ? (
+                        <>
+                          <span className="font-mono font-semibold text-base text-[#18352D]">
+                            {formatINR(item.rentalPriceDaily)}
+                          </span>
+                          <span className="text-xs text-[#63736A]">/day</span>
+                        </>
+                      ) : item.isPurchasable && Number(item.buyPrice) > 0 ? (
+                        <span className="font-mono font-semibold text-base text-[#18352D]">
+                          Buy {formatINR(item.buyPrice)}
+                        </span>
+                      ) : null}
                     </div>
                     <span className="text-xs font-semibold text-[#C46A42] inline-flex items-center gap-1">
                       <span>Inspect</span>
@@ -161,11 +169,13 @@ export function EditorialShowcase({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {recentlyAdded.map((item) => (
+              {recentlyAdded.map((item) => {
+                const canRent = item.isRentable !== false && Number(item.rentalPriceDaily) > 0;
+                return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onOpenProductDetail(item.id, "rent", "daily")}
+                  onClick={() => onOpenProductDetail(item.id, canRent ? "rent" : "buy", "daily")}
                   className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#E5DEC9] hover:border-[#18352D]/40 text-left flex items-center gap-3 transition-colors group"
                 >
                   <img
@@ -180,11 +190,16 @@ export function EditorialShowcase({
                       {item.title}
                     </h3>
                     <span className="text-xs font-mono text-[#63736A] block mt-0.5">
-                      {formatINR(item.rentalPriceDaily)}/day
+                      {canRent
+                        ? `${formatINR(item.rentalPriceDaily)}/day`
+                        : item.isPurchasable && Number(item.buyPrice) > 0
+                        ? `Buy ${formatINR(item.buyPrice)}`
+                        : ""}
                     </span>
                   </div>
                 </button>
-              ))}
+              );
+              })}
             </div>
           </div>
 
@@ -207,11 +222,13 @@ export function EditorialShowcase({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {popularCommunity.map((item) => (
+              {popularCommunity.map((item) => {
+                const canRent = item.isRentable !== false && Number(item.rentalPriceWeekly) > 0;
+                return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onOpenProductDetail(item.id, "rent", "weekly")}
+                  onClick={() => onOpenProductDetail(item.id, canRent ? "rent" : "buy", "weekly")}
                   className="p-3 rounded-2xl bg-[#FAF7F2] border border-[#E5DEC9] hover:border-[#18352D]/40 text-left flex items-center gap-3 transition-colors group"
                 >
                   <img
@@ -229,11 +246,16 @@ export function EditorialShowcase({
                       {item.owner?.completedRentals
                         ? `${item.owner.completedRentals} handovers • `
                         : ""}
-                      {formatINR(item.rentalPriceWeekly)}/wk
+                      {canRent
+                        ? `${formatINR(item.rentalPriceWeekly)}/wk`
+                        : item.isPurchasable && Number(item.buyPrice) > 0
+                        ? `Buy ${formatINR(item.buyPrice)}`
+                        : ""}
                     </span>
                   </div>
                 </button>
-              ))}
+              );
+              })}
             </div>
           </div>
         </div>

@@ -31,11 +31,21 @@ export async function GET(req: NextRequest) {
         });
 
         if (dbUser) {
+          const identityVerified = Boolean(dbUser.anonymousProfile?.isVerified);
+          const phoneVerified = Boolean(dbUser.phone);
+          const emailVerified = Boolean(dbUser.emailVerified);
           return NextResponse.json({
             authenticated: true,
             user: {
               id: dbUser.id,
               role: dbUser.role,
+              displayName: dbUser.name || dbUser.anonymousProfile?.alias || "Member",
+              verification: {
+                isVerified: identityVerified,
+                identityVerified,
+                phoneVerified,
+                emailVerified,
+              },
               anonymousProfile: sanitizeToAnonymousProfile(dbUser.anonymousProfile || dbUser),
             },
           });
@@ -48,11 +58,22 @@ export async function GET(req: NextRequest) {
     const user = store.getDB().users.find((u) => u.id === userId);
     const profile = store.getDB().anonymousProfiles.find((p) => p.userId === userId);
 
+    const identityVerified = Boolean(profile?.isVerified);
+    const phoneVerified = Boolean(user?.phone);
+    const emailVerified = Boolean(user?.emailVerified);
+
     return NextResponse.json({
       authenticated: true,
       user: {
         id: userId,
         role: user?.role || "USER",
+        displayName: user?.name || profile?.alias || "Member",
+        verification: {
+          isVerified: identityVerified,
+          identityVerified,
+          phoneVerified,
+          emailVerified,
+        },
         anonymousProfile: sanitizeToAnonymousProfile(profile || user),
       },
     });

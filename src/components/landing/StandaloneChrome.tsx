@@ -2,9 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
 export function StandaloneHeader({ showMarketplaceLink = true }: { showMarketplaceLink?: boolean }) {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated) setIsAuthenticated(true);
+      })
+      .catch(() => {});
+  }, []);
   return (
     <header className="sticky top-0 z-40 border-b border-ywd-border bg-ywd-white">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -31,10 +42,10 @@ export function StandaloneHeader({ showMarketplaceLink = true }: { showMarketpla
         </nav>
 
         <Link
-          href="/auth?tab=login"
+          href={isAuthenticated ? "/marketplace" : "/login"}
           className="transition-luxury inline-flex h-10 items-center rounded-xl border border-ywd-border bg-ywd-cream-light px-4 text-xs font-semibold text-ywd-forest hover:border-ywd-sage hover:bg-ywd-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ywd-orange focus-visible:ring-offset-2"
         >
-          Sign in
+          {isAuthenticated ? "Marketplace" : "Sign in"}
         </Link>
       </div>
     </header>

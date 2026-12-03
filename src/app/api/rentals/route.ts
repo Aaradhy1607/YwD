@@ -97,6 +97,12 @@ export async function POST(req: NextRequest) {
       if (!product.isAvailable || product.isPaused) {
         return NextResponse.json({ error: "Product is not available for rent" }, { status: 409 });
       }
+      if (product.isRentable === false || !(Number(product.rentalPriceDaily) > 0)) {
+        return NextResponse.json(
+          { error: "This product is listed for outright purchase only and cannot be rented." },
+          { status: 400 }
+        );
+      }
 
       // Backend-authoritative amount calculation with tier rates, delivery, platform fee, and GST
       const units = Math.max(1, Math.round(Number(durationUnits) || Number(days) || 1));
@@ -204,6 +210,15 @@ export async function POST(req: NextRequest) {
     const product = db.products?.find((p: any) => p.id === productId);
     if (!product) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    if (product.isAvailable === false || product.isPaused) {
+      return NextResponse.json({ error: "Product is not available for rent" }, { status: 409 });
+    }
+    if (product.isRentable === false || !(Number(product.rentalPriceDaily) > 0)) {
+      return NextResponse.json(
+        { error: "This product is listed for outright purchase only and cannot be rented." },
+        { status: 400 }
+      );
     }
 
     const units = Math.max(1, Math.round(Number(durationUnits) || Number(days) || 1));
